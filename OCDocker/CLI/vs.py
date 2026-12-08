@@ -323,6 +323,7 @@ def cmd_vs(args: argparse.Namespace) -> int:  # pragma: no cover - heavy integra
                 ligand = ligand,
                 rescoring = {},
                 box_label = None,
+                box_paths = [str(box) for box in boxes],
             )
             if stored:
                 print(f"Stored docking data in database row '{stored_name}'.")
@@ -414,7 +415,7 @@ def register_subparser(sub: argparse._SubParsersAction, parent: argparse.Argumen
     p_vs.add_argument(
         "--store-db",
         action="store_true",
-        help="Store run data in the database (Receptors, Ligands, Complexes) including available descriptors and supported program scores. Requires database to be configured and accessible, and optional DB deps installed (`pip install \"ocdocker[db]\"`)."
+        help="Store run data in the database (Receptors, Ligands, Pockets, Complexes) including available descriptors and supported program scores. Requires database to be configured and accessible, and optional DB deps installed (`pip install \"ocdocker[db]\"`)."
     )
     p_vs.set_defaults(func=cmd_vs)
 

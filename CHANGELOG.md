@@ -6,6 +6,15 @@ All notable changes to OCDocker are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `--store-db` now fills the `pockets` table along with `receptors`, `ligands` and `complexes`.
+  One row is written per receptor and docking box, carrying the pocket centre, the radius, the
+  pocket residues and the twenty-eight pocket descriptors, keyed to its receptor by a foreign key.
+  The table was already part of the schema and already created by `create_tables`, but nothing in
+  the library wrote to it, so the pocket descriptors a model needs had to be produced separately
+  with `ocdocker ocscore descriptors`.
+
 ## [0.18.0] - 2026-11-05
 
 ### Added

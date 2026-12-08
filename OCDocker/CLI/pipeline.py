@@ -1710,6 +1710,7 @@ def cmd_pipeline(args: argparse.Namespace) -> int:  # pragma: no cover - heavy i
                     ligand = ligand,
                     rescoring = rescoring,
                     box_label = box_label,
+                    box_paths = [str(box_path)],
                 )
                 if stored:
                     print(f"Stored pipeline data in database row '{stored_name}'.")
@@ -1864,7 +1865,7 @@ def register_subparser(sub: argparse._SubParsersAction, parent: argparse.Argumen
     p_pipe.add_argument(
         "--store-db",
         action="store_true",
-        help="Store run data in the database (Receptors, Ligands, Complexes) including available descriptors and supported program scores. Requires database to be configured and accessible, and optional DB deps installed (`pip install \"ocdocker[db]\"`)."
+        help="Store run data in the database (Receptors, Ligands, Pockets, Complexes) including available descriptors and supported program scores. Requires database to be configured and accessible, and optional DB deps installed (`pip install \"ocdocker[db]\"`)."
     )
     p_pipe.add_argument(
         "--timeout",

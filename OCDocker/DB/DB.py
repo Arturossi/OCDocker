@@ -26,7 +26,7 @@ from sqlalchemy.orm.session import Session
 import OCDocker.Error as ocerror
 
 from OCDocker.DB.Models.Base import Base
-from OCDocker.DB.Models import Complexes, Ligands, Receptors
+from OCDocker.DB.Models import Complexes, Ligands, Pockets, Receptors
 
 # License
 ###############################################################################

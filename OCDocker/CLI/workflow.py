@@ -458,14 +458,48 @@ def _flatten_rescoring_to_complex_payload(rescoring: Dict[str, Dict[str, float]]
     return payload, ignored_keys
 
 
+def _store_pocket_in_db(receptor: Any, receptor_id: int, box_path: str) -> Tuple[bool, str]:
+    '''Store the pocket defined by one docking box into the Pockets table.'''
+
+    import OCDocker.Pocket as ocpocket
+
+    from OCDocker.DB.Models.Pockets import Pockets
+
+    structure_path = str(getattr(receptor, "path", "") or "")
+    if not structure_path or not box_path:
+        return False, ""
+
+    pocket_name = f"{getattr(receptor, 'name', '') or 'receptor'}_{Path(box_path).stem}"
+    pocket = ocpocket.Pocket(structure_path, center = box_path, name = pocket_name)
+    if pocket.center is None or not pocket.is_valid():
+        return False, pocket_name
+
+    payload: Dict[str, Union[str, int, float]] = {
+        "name": pocket_name,
+        "receptor_id": int(receptor_id),
+        "center": ",".join(f"{coordinate:.3f}" for coordinate in pocket.center),
+        "radius": float(pocket.radius),
+        "residues": ";".join(pocket.residue_ids),
+    }
+
+    for descriptor, raw_value in pocket.get_descriptors().items():
+        numeric_value = _to_numeric(raw_value)
+        if numeric_value is None:
+            continue
+        payload[descriptor] = int(numeric_value) if _is_integer_descriptor_name(descriptor) else numeric_value
+
+    return bool(Pockets.insert_or_update(payload)), pocket_name
+
+
 def _store_pipeline_results_in_db(
     job_name: str,
     receptor: Any,
     ligand: Any,
     rescoring: Dict[str, Dict[str, float]],
     box_label: Optional[str] = None,
+    box_paths: Optional[List[str]] = None,
 ) -> Tuple[bool, str, List[str]]:
-    '''Store pipeline run data into DB tables (Receptors, Ligands, Complexes).'''
+    '''Store pipeline run data into DB tables (Receptors, Ligands, Pockets, Complexes).'''
 
     from OCDocker.DB.DB import create_tables
     from OCDocker.DB.Models.Complexes import Complexes
@@ -492,6 +526,16 @@ def _store_pipeline_results_in_db(
     ligand_row = Ligands.find_first(ligand_name)
     receptor_id = getattr(receptor_row, "id", None)
     ligand_id = getattr(ligand_row, "id", None)
+
+    if isinstance(receptor_id, int):
+        for box_path in box_paths or []:
+            try:
+                pocket_ok, pocket_name = _store_pocket_in_db(receptor, receptor_id, str(box_path))
+            except Exception as e:
+                LOGGER.warning("Failed to store pocket for box '%s': %s", box_path, e)
+                continue
+            if not pocket_ok:
+                LOGGER.warning("Failed to store pocket '%s' (upsert returned False).", pocket_name or box_path)
 
     complex_name = f"{job_name}_{box_label}" if box_label else job_name
     complex_payload: Dict[str, Union[str, int, float]] = {"name": complex_name}
